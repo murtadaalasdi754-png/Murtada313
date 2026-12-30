@@ -1,1 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>المخترق البيضوي الكمي v2.0 - التطوير والاستكشاف</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body { overflow: hidden; background: #000; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        /* لوحة البيانات العلوية */
+        #hud {
+            position: absolute; top: 10px; left: 10px; right: 10px;
+            display: flex; justify-content: space-between; pointer-events: none;
+            background: rgba(10, 20, 40, 0.75); border: 1px solid rgba(0, 240, 255, 0.35);
+            padding: 10px; border-radius: 12px; backdrop-filter: blur(5px);
+        }
+        .stat { text-align: center; }
+        .stat-label { font-size: 10px; color: #00f0ff; opacity: 0.85; }
+        .stat-value { font-size: 14px; font-weight: bold; margin-top: 2px; }
 
+        /* شريط المعادن المجمعة */
+        #resources-bar {
+            position: absolute; top: 68px; left: 10px; right: 10px;
+            display: flex; justify-content: space-around; pointer-events: none;
+            background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 215, 0, 0.3);
+            padding: 6px; border-radius: 8px; font-size: 11px;
+        }
+        .res-item span { font-weight: bold; color: #ffd700; }
+
+        /* زر فتح ورشة التطوير */
+        #btn-open-upgrade {
+            position: absolute; top: 105px; right: 10px;
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            color: #000; font-weight: bold; border: none; padding: 10px 14px;
+            border-radius: 10px; font-size: 13px; box-shadow: 0 0 12px rgba(56, 239, 125, 0.5);
+            z-index: 10;
+        }
+
+        /* نافذة ورشة التطوير الهندسي */
+        #upgrade-modal {
+            display: none; position: fixed; inset: 0; background: rgba(5, 10, 25, 0.92);
+            z-index: 100; padding: 20px; overflow-y: auto; backdrop-filter: blur(8px);
+        }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #00f0ff; padding-bottom: 10px; margin-bottom: 15px;
+        }
+        .close-btn {
+            background: #ff3b30; color: #fff; border: none; padding: 6px 14px;
+            border-radius: 8px; font-weight: bold; font-size: 14px;
+        }
+        .upgrade-card {
+            background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(0, 240, 255, 0.25);
+            border-radius: 12px; padding: 12px; margin-bottom: 12px;
+        }
+        .upgrade-title { font-size: 15px; font-weight: bold; color: #00f0ff; margin-bottom: 4px; }
+        .upgrade-desc { font-size: 12px; color: #ccc; margin-bottom: 8px; }
+        .upgrade-footer { display: flex; justify-content: space-between; align-items: center; }
+        .cost-text { font-size: 11px; color: #ffd700; }
+        .buy-btn {
+            background: #0072ff; color: #fff; border: none; padding: 8px 14px;
+            border-radius: 8px; font-weight: bold; font-size: 12px;
+        }
+        .buy-btn:disabled { background: #444; color: #888; }
+
+        /* رسائل الذكاء الاصطناعي */
+        #ai-alert {
+            position: absolute; top: 150px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 60, 0, 0.85); padding: 8px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: bold; display: none; text-align: center;
+            pointer-events: none; width: 85%; z-index: 5;
+        }
+
+        /* أزرار التحكم باللمس */
+        #controls {
+            position: absolute; bottom: 20px; left: 15px; right: 15px;
+            display: flex; justify-content: space-between; align-items: flex-end;
+        }
+        .d-pad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); gap: 6px; }
+        .btn {
+            background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.4);
+            color: #fff; border-radius: 50%; font-size: 18px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+        }
+        .btn:active { background: rgba(0, 240, 255, 0.5); }
+        
+        .action-btns { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+        .action-btn {
+            padding: 12px 16px; border-radius: 12px; font-size: 12px; font-weight: bold;
+            border: none; color: #fff; touch-action: manipulation;
+        }
+        #btn-thrust { background: linear-gradient(135deg, #ff512f, #dd2476); font-size: 15px; padding: 16px 22px; }
+        #btn-quantum { background: linear-gradient(135deg, #00c6ff, #0072ff); }
+        #btn-quantum.active { box-shadow: 0 0 18px #00f0ff; border: 2px solid #fff; }
+        #btn-probe { background: linear-gradient(135deg, #f7971e, #ffd200); color: #000; }
+
+        #flash {
+            position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+            transition: opacity 0.8s ease-out; z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+<div id="flash"></div>
+<div id="canvas-container"></div>
+
+<!-- لوحة البيانات -->
+<div id="hud">
+    <div class="stat">
+        <div class="stat-label">السرعة</div>
+        <div class="stat-value" id="speed-val">0</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">البعد</div>
+        <div class="stat-value" id="alt-val">0 كم</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">الاستقرار الكمي</div>
+        <div class="stat-value" id="shield-val" style="color:#00f0ff;">100%</div>
+    </div>
+    <div class="stat">
+        <div class="stat-label">المجرة</div>
+        <div class="stat-value" id="galaxy-val">درب التبانة</div>
+    </div>
+</div>
+
+<!-- شريط المعادن النادرة -->
+<div id="resources-bar">
+    <div class="res-item">🛡️ تانتالوم-هافنيوم: <span id="res-tahf">10</span></div>
+    <div class="res-item">☢️ يورانيوم مخصب: <span id="res-uranium">10</span></div>
+    <div class="res-item">💎 بلورات كمية: <span id="res-quantum">5</span></div>
+</div>
+
+<!-- زر ورشة التطوير -->
+<button id="btn-open-upgrade">🔧 ورشة تطوير المركبة</button>
+
+<!-- نافذة التطوير الهندسي -->
+<div id="upgrade-modal">
+    <div class="modal-header">
+        <h3>⚙️ مختبر تطوير "المخترق البيضوي"</h3>
+        <button class="close-btn" id="btn-close-upgrade">إغلاق ✖</button>
+    </div>
+
+    <div class="upgrade-card">
+        <div class="upgrade-title">1. طلاء تانتالوم هافنيوم كاربيد (Ta4HfC5) - مستوى <span id="lvl-hull">1</span></div>
+        <div class="upgrade-desc">يزيد من صلابة الهيكل البيضوي ومقاومة حرارة قرص التنامي، ويصلح الأضرار فوراً.</div>
+        <div class="upgrade-footer">
+            <span class="cost-text" id="cost-hull">التكلفة: 15 تانتالوم</span>
+            <button class="buy-btn" id="buy-hull">ترقية وإصلاح</button>
+        </div>
+    </div>
+
+    <div class="upgrade-card">
+        <div class="upgrade-title">2. مفاعل اليورانيوم الاندماجي - مستوى <span id="lvl-engine">1</span></div>
+        <div class="upgrade-desc">يرفع قوة الدفع النووي والسرعة القصوى للهروب من الجاذبية الفائقة.</div>
+        <div class="upgrade-footer">
+            <span class="cost-text" id="cost-engine">التكلفة: 15 يورانيوم</span>
+            <button class="buy-btn" id="buy-engine">ترقية المفاعل</button>
+        </div>
+    </div>
+
+    <div class="upgrade-card">
+        <div class="upgrade-title">3. منظومة الدوران المحوري المتعاكس - مستوى <span id="lvl-quantum">1</span></div>
+        <div class="upgrade-desc">يضاعف قوة الطرد المركزي وفقاعة الاستقرار الكمي لمقاومة التأثير المعكروني.</div>
+        <div class="upgrade-footer">
+            <span class="cost-text" id="cost-quantum">التكلفة: 10 بلورات كمية</span>
+            <button class="buy-btn" id="buy-quantum">ترقية الدوران</button>
+        </div>
+    </div>
+
+    <div class="upgrade-card">
+        <div class="upgrade-title">4. حاسوب كمي ومقذوفات نووية متطورة - مستوى <span id="lvl-ai">1</span></div>
+        <div class="upgrade-desc">يزيد سرعة المقذوفات النووية ويمنحك جهاز استشعار لجذب المعادن القريبة تلقائياً.</div>
+        <div class="upgrade-footer">
+            <span class="cost-text" id="cost-ai">التكلفة: 10 تانتالوم + 5 بلورات</span>
+            <button class="buy-btn" id="buy-ai">ترقية الأجهزة</button>
+        </div>
+    </div>
+</div>
+
+<div id="ai-alert"></div>
+
+<!-- أزرار التحكم -->
+<div id="controls">
+    <div class="d-pad">
+        <div></div>
+        <div class="btn" id="btn-up">▲</div>
+        <div></div>
+        <div class="btn" id="btn-left">◀</div>
+        <div class="btn" id="btn-down">▼</div>
+        <div class="btn" id="btn-right">▶</div>
+    </div>
+
+    <div class="action-btns">
+        <button class="action-btn" id="btn-probe">🚀 مقذوف بيانات</button>
+        <button class="action-btn" id="btn-quantum">⚛️ الدوران العكسي: إيقاف</button>
+        <button class="action-btn" id="btn-thrust">🔥 دفع نووي</button>
+    </div>
+</div>
+
+<script src="https://cloudflare.com"></script>
+
+<script>
+    // إعداد المشهد
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1930);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 10000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x404060, 1.8));
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    sunLight.position.set(200, 300, 200);
+    scene.add(sunLight);
+
+    // بناء المركبة البيضوية الكمية
+
+  
