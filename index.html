@@ -398,3 +398,116 @@
         probe.userData = { vel: backDir.multiplyScalar(8 + upgrades.ai * 2) };
         scene.add(probe);
         probes.push(probe);
+        showAlert("تم إطلاق المقذوف النووي! البيانات تُبث للأرض بنجاح.", "rgba(0, 180, 100, 0.85)");
+    });
+
+    function showAlert(msg, bg) {
+        const alertBox = document.getElementById('ai-alert');
+        alertBox.style.display = 'block';
+        alertBox.style.background = bg;
+        alertBox.innerText = msg;
+        clearTimeout(alertBox.timer);
+        alertBox.timer = setTimeout(() => { alertBox.style.display = 'none'; }, 2500);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        const ringSpeed = (quantumActive ? 0.25 : 0.03) * (1 + upgrades.quantum * 0.2);
+        counterRing1.rotation.z += ringSpeed;
+        counterRing2.rotation.x -= ringSpeed;
+        accretionDisk.rotation.z += 0.02;
+
+        if (keys.left) shipGroup.rotation.y += 0.03;
+        if (keys.right) shipGroup.rotation.y -= 0.03;
+        if (keys.up) shipGroup.rotation.x += 0.03;
+        if (keys.down) shipGroup.rotation.x -= 0.03;
+
+        if (isThrusting) {
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(shipGroup.quaternion);
+            velocity.add(forward.multiplyScalar(thrustPower));
+            flame.scale.z = 0.8 + Math.random() * 0.5;
+        }
+
+        velocity.multiplyScalar(0.985);
+        shipGroup.position.add(velocity);
+        probes.forEach(p => p.position.add(p.userData.vel));
+
+        asteroids.forEach(ast => {
+            ast.rotation.x += 0.01; ast.rotation.y += 0.01;
+            const d = shipGroup.position.distanceTo(ast.position);
+            if (d < magnetRange) {
+                ast.position.lerp(shipGroup.position, 0.12);
+            }
+            if (d < 4) {
+                const amount = 5 * upgrades.ai;
+                resources[ast.userData.resType] += amount;
+                updateResourceUI();
+                showAlert(`تم تعدين +${amount} ${ast.userData.resName}!`, "rgba(218, 165, 32, 0.9)");
+                ast.position.set((Math.random() - 0.5) * 600, 65 + (Math.random() - 0.5) * 300, shipGroup.position.z - 200 - Math.random() * 500);
+            }
+        });
+
+        const distEarth = shipGroup.position.distanceTo(earth.position) - 60;
+        if (distEarth < 100 && galaxyIndex === 0) {
+            const factor = Math.max(0, Math.min(1, distEarth / 100));
+            scene.background.setRGB(0.04 * (1 - factor), 0.1 * (1 - factor), 0.2 * (1 - factor));
+        }
+
+        const distBH = shipGroup.position.distanceTo(blackHoleGroup.position);
+        if (distBH < 220) {
+            const pullDir = new THREE.Vector3().subVectors(blackHoleGroup.position, shipGroup.position).normalize();
+            const pullStrength = (220 - distBH) * 0.0015;
+            velocity.add(pullDir.multiplyScalar(pullStrength));
+
+            if (!quantumActive) {
+                stability = Math.max(0, stability - 0.35);
+                showAlert("تحذير AI: قوى المد والجزر ساحقة! فعّل الدوران العكسي!", "rgba(255, 40, 0, 0.85)");
+                shipGroup.position.x += (Math.random() - 0.5) * 0.3;
+            } else {
+                stability = Math.min(maxStability, stability + 0.15 * upgrades.quantum);
+            }
+        } else {
+            stability = Math.min(maxStability, stability + 0.1);
+        }
+
+        if (distBH < 30) {
+            const flash = document.getElementById('flash');
+            flash.style.opacity = 1;
+            setTimeout(() => { flash.style.opacity = 0; }, 100);
+
+            galaxyIndex = (galaxyIndex + 1) % galaxies.length;
+            document.getElementById('galaxy-val').innerText = galaxies[galaxyIndex];
+            scene.background.setHex(bgColors[galaxyIndex]);
+
+            resources.quantum += 10; resources.tahf += 10; resources.uranium += 10;
+            updateResourceUI();
+            showAlert("نجح الاختراق! حصلت على مكافأة استكشاف مجرة جديدة (+10 معادن)", "rgba(0, 150, 255, 0.9)");
+
+            shipGroup.position.set(0, 65, 200);
+            blackHoleGroup.position.set((Math.random() - 0.5) * 300, 65, -800);
+        }
+
+        document.getElementById('speed-val').innerText = Math.round(velocity.length() * 120);
+        document.getElementById('alt-val').innerText = Math.max(0, Math.round(distEarth * 10)) + " كم";
+        const shieldEl = document.getElementById('shield-val');
+        shieldEl.innerText = Math.round((stability / maxStability) * 100) + "%";
+        shieldEl.style.color = (stability / maxStability) < 0.4 ? "#ff3b30" : "#00f0ff";
+
+        const camOffset = new THREE.Vector3(0, 3.5, 11).applyQuaternion(shipGroup.quaternion);
+        camera.position.lerp(shipGroup.position.clone().add(camOffset), 0.15);
+        camera.lookAt(shipGroup.position);
+
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+</script>
+</body>
+</html>
