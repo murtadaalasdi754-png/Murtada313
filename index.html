@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>المخترق البيضوي الكمي v2.0 - التطوير والاستكشاف</title>
+    <title>المخترق البيضوي الكمي - محاكي الفضاء</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-        body { overflow: hidden; background: #000; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+        body { overflow: hidden; background: #000; font-family: sans-serif; color: #fff; }
         #canvas-container { width: 100vw; height: 100vh; display: block; }
         
-        /* لوحة البيانات العلوية */
         #hud {
             position: absolute; top: 10px; left: 10px; right: 10px;
             display: flex; justify-content: space-between; pointer-events: none;
@@ -20,7 +19,6 @@
         .stat-label { font-size: 10px; color: #00f0ff; opacity: 0.85; }
         .stat-value { font-size: 14px; font-weight: bold; margin-top: 2px; }
 
-        /* شريط المعادن المجمعة */
         #resources-bar {
             position: absolute; top: 68px; left: 10px; right: 10px;
             display: flex; justify-content: space-around; pointer-events: none;
@@ -29,7 +27,6 @@
         }
         .res-item span { font-weight: bold; color: #ffd700; }
 
-        /* زر فتح ورشة التطوير */
         #btn-open-upgrade {
             position: absolute; top: 105px; right: 10px;
             background: linear-gradient(135deg, #11998e, #38ef7d);
@@ -38,7 +35,6 @@
             z-index: 10;
         }
 
-        /* نافذة ورشة التطوير الهندسي */
         #upgrade-modal {
             display: none; position: fixed; inset: 0; background: rgba(5, 10, 25, 0.92);
             z-index: 100; padding: 20px; overflow-y: auto; backdrop-filter: blur(8px);
@@ -65,7 +61,6 @@
         }
         .buy-btn:disabled { background: #444; color: #888; }
 
-        /* رسائل الذكاء الاصطناعي */
         #ai-alert {
             position: absolute; top: 150px; left: 50%; transform: translateX(-50%);
             background: rgba(255, 60, 0, 0.85); padding: 8px 16px; border-radius: 20px;
@@ -73,7 +68,6 @@
             pointer-events: none; width: 85%; z-index: 5;
         }
 
-        /* أزرار التحكم باللمس */
         #controls {
             position: absolute; bottom: 20px; left: 15px; right: 15px;
             display: flex; justify-content: space-between; align-items: flex-end;
@@ -107,7 +101,6 @@
 <div id="flash"></div>
 <div id="canvas-container"></div>
 
-<!-- لوحة البيانات -->
 <div id="hud">
     <div class="stat">
         <div class="stat-label">السرعة</div>
@@ -127,17 +120,14 @@
     </div>
 </div>
 
-<!-- شريط المعادن النادرة -->
 <div id="resources-bar">
     <div class="res-item">🛡️ تانتالوم-هافنيوم: <span id="res-tahf">10</span></div>
     <div class="res-item">☢️ يورانيوم مخصب: <span id="res-uranium">10</span></div>
     <div class="res-item">💎 بلورات كمية: <span id="res-quantum">5</span></div>
 </div>
 
-<!-- زر ورشة التطوير -->
 <button id="btn-open-upgrade">🔧 ورشة تطوير المركبة</button>
 
-<!-- نافذة التطوير الهندسي -->
 <div id="upgrade-modal">
     <div class="modal-header">
         <h3>⚙️ مختبر تطوير "المخترق البيضوي"</h3>
@@ -183,7 +173,6 @@
 
 <div id="ai-alert"></div>
 
-<!-- أزرار التحكم -->
 <div id="controls">
     <div class="d-pad">
         <div></div>
@@ -200,11 +189,9 @@
         <button class="action-btn" id="btn-thrust">🔥 دفع نووي</button>
     </div>
 </div>
-
 <script src="https://cloudflare.com"></script>
 
 <script>
-    // إعداد المشهد
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0a1930);
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 10000);
@@ -218,6 +205,196 @@
     sunLight.position.set(200, 300, 200);
     scene.add(sunLight);
 
-    // بناء المركبة البيضوية الكمية
+    const shipGroup = new THREE.Group();
+    const eggGeo = new THREE.SphereGeometry(1.2, 32, 32);
+    eggGeo.scale(1, 1, 2.2);
+    const eggMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e0, metalness: 0.9, roughness: 0.15 });
+    const hull = new THREE.Mesh(eggGeo, eggMat);
+    shipGroup.add(hull);
 
-  
+    const ringGeo = new THREE.TorusGeometry(1.45, 0.08, 16, 64);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x004466, metalness: 0.8 });
+    const counterRing1 = new THREE.Mesh(ringGeo, ringMat);
+    const counterRing2 = new THREE.Mesh(ringGeo, ringMat);
+    counterRing2.rotation.y = Math.PI / 2;
+    shipGroup.add(counterRing1, counterRing2);
+
+    const bubbleGeo = new THREE.SphereGeometry(2.2, 24, 24);
+    bubbleGeo.scale(1, 1, 1.6);
+    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.0, wireframe: true });
+    const quantumBubble = new THREE.Mesh(bubbleGeo, bubbleMat);
+    shipGroup.add(quantumBubble);
+
+    const flameGeo = new THREE.ConeGeometry(0.6, 2.5, 16);
+    flameGeo.rotateX(-Math.PI / 2);
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff5500, transparent: true, opacity: 0.85 });
+    const flame = new THREE.Mesh(flameGeo, flameMat);
+    flame.position.z = 3.2;
+    flame.visible = false;
+    shipGroup.add(flame);
+
+    shipGroup.position.set(0, 65, 0);
+    scene.add(shipGroup);
+
+    const earth = new THREE.Mesh(
+        new THREE.SphereGeometry(60, 48, 48),
+        new THREE.MeshStandardMaterial({ color: 0x1e64c8, roughness: 0.7 })
+    );
+    scene.add(earth);
+
+    const blackHoleGroup = new THREE.Group();
+    blackHoleGroup.add(new THREE.Mesh(new THREE.SphereGeometry(28, 32, 32), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+    const diskGeo = new THREE.RingGeometry(32, 85, 64);
+    diskGeo.rotateX(Math.PI / 2.3);
+    const accretionDisk = new THREE.Mesh(diskGeo, new THREE.MeshBasicMaterial({ color: 0xff6600, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    blackHoleGroup.add(accretionDisk);
+    blackHoleGroup.position.set(0, 65, -800);
+    scene.add(blackHoleGroup);
+
+    const starsGeo = new THREE.BufferGeometry();
+    const posArray = new Float32Array(4000 * 3);
+    for(let i=0; i < 12000; i++) posArray[i] = (Math.random() - 0.5) * 4000;
+    starsGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.5 })));
+
+    let resources = { tahf: 10, uranium: 10, quantum: 5 };
+    let upgrades = { hull: 1, engine: 1, quantum: 1, ai: 1 };
+    const asteroids = [];
+
+    function spawnAsteroids() {
+        const types = [
+            { type: 'tahf', color: 0xaaaaaa, name: 'تانتالوم-هافنيوم' },
+            { type: 'uranium', color: 0x39ff14, name: 'يورانيوم مخصب' },
+            { type: 'quantum', color: 0x00f0ff, name: 'بلورة كمية' }
+        ];
+        for (let i = 0; i < 45; i++) {
+            const t = types[i % 3];
+            const ast = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(2.2, 0),
+                new THREE.MeshStandardMaterial({ color: t.color, emissive: t.color, emissiveIntensity: 0.3, roughness: 0.4 })
+            );
+            ast.position.set(
+                (Math.random() - 0.5) * 500,
+                65 + (Math.random() - 0.5) * 300,
+                -100 - Math.random() * 650
+            );
+            ast.userData = { resType: t.type, resName: t.name };
+            scene.add(ast);
+            asteroids.push(ast);
+        }
+    }
+    spawnAsteroids();
+
+    const modal = document.getElementById('upgrade-modal');
+    document.getElementById('btn-open-upgrade').onclick = () => { updateUpgradeUI(); modal.style.display = 'block'; };
+    document.getElementById('btn-close-upgrade').onclick = () => { modal.style.display = 'none'; };
+
+    function updateResourceUI() {
+        document.getElementById('res-tahf').innerText = resources.tahf;
+        document.getElementById('res-uranium').innerText = resources.uranium;
+        document.getElementById('res-quantum').innerText = resources.quantum;
+    }
+
+    function updateUpgradeUI() {
+        const cHull = upgrades.hull * 15;
+        const cEng = upgrades.engine * 15;
+        const cQuant = upgrades.quantum * 10;
+        const cAiT = upgrades.ai * 10, cAiQ = upgrades.ai * 5;
+
+        document.getElementById('lvl-hull').innerText = upgrades.hull;
+        document.getElementById('cost-hull').innerText = `التكلفة: ${cHull} تانتالوم`;
+        document.getElementById('buy-hull').disabled = resources.tahf < cHull;
+
+        document.getElementById('lvl-engine').innerText = upgrades.engine;
+        document.getElementById('cost-engine').innerText = `التكلفة: ${cEng} يورانيوم`;
+        document.getElementById('buy-engine').disabled = resources.uranium < cEng;
+
+        document.getElementById('lvl-quantum').innerText = upgrades.quantum;
+        document.getElementById('cost-quantum').innerText = `التكلفة: ${cQuant} بلورات كمية`;
+        document.getElementById('buy-quantum').disabled = resources.quantum < cQuant;
+
+        document.getElementById('lvl-ai').innerText = upgrades.ai;
+        document.getElementById('cost-ai').innerText = `التكلفة: ${cAiT} تانتالوم + ${cAiQ} بلورات`;
+        document.getElementById('buy-ai').disabled = (resources.tahf < cAiT || resources.quantum < cAiQ);
+    }
+
+    document.getElementById('buy-hull').onclick = () => {
+        const cost = upgrades.hull * 15;
+        if (resources.tahf >= cost) {
+            resources.tahf -= cost; upgrades.hull++;
+            maxStability += 30; stability = maxStability;
+            eggMat.color.setHex(0xffffff);
+            updateResourceUI(); updateUpgradeUI();
+        }
+    };
+
+    document.getElementById('buy-engine').onclick = () => {
+        const cost = upgrades.engine * 15;
+        if (resources.uranium >= cost) {
+            resources.uranium -= cost; upgrades.engine++;
+            thrustPower += 0.08;
+            flameMat.color.setHex(0x00ffff);
+            updateResourceUI(); updateUpgradeUI();
+        }
+    };
+
+    document.getElementById('buy-quantum').onclick = () => {
+        const cost = upgrades.quantum * 10;
+        if (resources.quantum >= cost) {
+            resources.quantum -= cost; upgrades.quantum++;
+            quantumBubble.scale.multiplyScalar(1.15);
+            ringMat.emissive.setHex(0x00f0ff);
+            updateResourceUI(); updateUpgradeUI();
+        }
+    };
+
+    document.getElementById('buy-ai').onclick = () => {
+        const cT = upgrades.ai * 10, cQ = upgrades.ai * 5;
+        if (resources.tahf >= cT && resources.quantum >= cQ) {
+            resources.tahf -= cT; resources.quantum -= cQ; upgrades.ai++;
+            magnetRange += 25;
+            updateResourceUI(); updateUpgradeUI();
+        }
+    };
+
+    let velocity = new THREE.Vector3(0, 0, 0);
+    let isThrusting = false, quantumActive = false;
+    let stability = 100, maxStability = 100;
+    let thrustPower = 0.15, magnetRange = 12;
+    let galaxyIndex = 0;
+    const galaxies = ["درب التبانة", "مجرة أندروميدا", "بعد الزمكان الكمي", "سديم الجبار"];
+    const bgColors = [0x000000, 0x120428, 0x001a1a, 0x240505];
+    const keys = { up: false, down: false, left: false, right: false };
+
+    const bindBtn = (id, prop) => {
+        const el = document.getElementById(id);
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[prop] = true; });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); keys[prop] = false; });
+        el.addEventListener('mousedown', () => keys[prop] = true);
+        el.addEventListener('mouseup', () => keys[prop] = false);
+    };
+    bindBtn('btn-up', 'up'); bindBtn('btn-down', 'down');
+    bindBtn('btn-left', 'left'); bindBtn('btn-right', 'right');
+
+    const thrustBtn = document.getElementById('btn-thrust');
+    thrustBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isThrusting = true; flame.visible = true; });
+    thrustBtn.addEventListener('touchend', (e) => { e.preventDefault(); isThrusting = false; flame.visible = false; });
+    thrustBtn.addEventListener('mousedown', () => { isThrusting = true; flame.visible = true; });
+    thrustBtn.addEventListener('mouseup', () => { isThrusting = false; flame.visible = false; });
+
+    const qBtn = document.getElementById('btn-quantum');
+    qBtn.addEventListener('click', () => {
+        quantumActive = !quantumActive;
+        qBtn.innerText = quantumActive ? "⚛️ الدوران العكسي: نشط" : "⚛️ الدوران العكسي: إيقاف";
+        qBtn.classList.toggle('active', quantumActive);
+        bubbleMat.opacity = quantumActive ? 0.28 : 0.0;
+    });
+
+    const probes = [];
+    document.getElementById('btn-probe').addEventListener('click', () => {
+        const probe = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffd200 }));
+        probe.position.copy(shipGroup.position);
+        const backDir = new THREE.Vector3(0, 0, 1).applyQuaternion(shipGroup.quaternion);
+        probe.userData = { vel: backDir.multiplyScalar(8 + upgrades.ai * 2) };
+        scene.add(probe);
+        probes.push(probe);
